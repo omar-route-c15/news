@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:news/news/view_model/news_states.dart';
 import 'package:news/shared/app_theme.dart';
 import 'package:news/news/data/models/news.dart';
 import 'package:news/news/view_model/news_view_model.dart';
 import 'package:news/sources/data/models/source.dart';
 import 'package:news/news/view/widgets/news_item.dart';
 import 'package:news/sources/view/widgets/tab_item.dart';
+import 'package:news/sources/view_model/sources_states.dart';
 import 'package:news/sources/view_model/sources_view_model.dart';
 import 'package:news/shared/widgets/error_indicator.dart';
 import 'package:news/shared/widgets/loading_indicator.dart';
-import 'package:provider/provider.dart';
 
 class NewsView extends StatefulWidget {
   String categoryId;
@@ -32,17 +34,17 @@ class _NewsViewState extends State<NewsView> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
+    return BlocProvider(
       create: (_) => sourcesViewModel,
-      child: Consumer<SourcesViewModel>(
-        builder: (_, viewModel, _) {
-          if (viewModel.isLoading) {
+      child: BlocBuilder<SourcesViewModel, SourcesState>(
+        builder: (context, state) {
+          if (state is GetSourcesLoading) {
             return LoadingIndicator();
-          } else if (viewModel.errorMessage != null) {
-            return ErrorIndicator(viewModel.errorMessage!);
-          } else {
-            List<Source> sources = viewModel.sources;
-            newsViewModel.getNews(viewModel.sources[currentIndex].id!);
+          } else if (state is GetSourcesError) {
+            return ErrorIndicator(state.message);
+          } else if (state is GetSourcesSuccess) {
+            List<Source> sources = state.sources;
+            newsViewModel.getNews(state.sources[currentIndex].id!);
 
             return Column(
               children: [
@@ -70,16 +72,16 @@ class _NewsViewState extends State<NewsView> {
                   ),
                 ),
                 Expanded(
-                  child: ChangeNotifierProvider(
+                  child: BlocProvider(
                     create: (_) => newsViewModel,
-                    child: Consumer<NewsViewModel>(
-                      builder: (_, viewModel, _) {
-                        if (viewModel.isLoading) {
+                    child: BlocBuilder<NewsViewModel, NewsState>(
+                      builder: (context, state) {
+                        if (state is GetNewsLoading) {
                           return LoadingIndicator();
-                        } else if (viewModel.errorMessage != null) {
-                          return ErrorIndicator(viewModel.errorMessage!);
-                        } else {
-                          List<News> newsList = viewModel.newsList;
+                        } else if (state is GetNewsError) {
+                          return ErrorIndicator(state.message);
+                        } else if (state is GetNewsSuccess) {
+                          List<News> newsList = state.newsList;
 
                           return ListView.separated(
                             padding: EdgeInsets.only(
@@ -92,6 +94,8 @@ class _NewsViewState extends State<NewsView> {
                             separatorBuilder: (_, _) => SizedBox(height: 16),
                             itemCount: newsList.length,
                           );
+                        } else {
+                          return SizedBox();
                         }
                       },
                     ),
@@ -99,6 +103,8 @@ class _NewsViewState extends State<NewsView> {
                 ),
               ],
             );
+          } else {
+            return SizedBox();
           }
         },
       ),

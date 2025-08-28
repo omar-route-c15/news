@@ -1,27 +1,23 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news/shared/service_locator.dart';
 import 'package:news/sources/data/models/source.dart';
 import 'package:news/sources/data/repositories/sources_repository.dart';
+import 'package:news/sources/view_model/sources_states.dart';
 
-class SourcesViewModel with ChangeNotifier {
+class SourcesViewModel extends Cubit<SourcesState> {
   late SourcesRepository repository;
 
-  SourcesViewModel() {
+  SourcesViewModel() : super(SourcesInitial()) {
     repository = SourcesRepository(ServiceLocator.sourcesDataSource);
   }
 
-  List<Source> sources = [];
-  bool isLoading = false;
-  String? errorMessage;
-
   Future<void> getSources(String categoryId) async {
-    isLoading = true;
+    emit(GetSourcesLoading());
     try {
-      sources = await repository.getSources(categoryId);
+      List<Source> sources = await repository.getSources(categoryId);
+      emit(GetSourcesSuccess(sources));
     } catch (error) {
-      errorMessage = error.toString();
+      emit(GetSourcesError(error.toString()));
     }
-    isLoading = false;
-    notifyListeners();
   }
 }
